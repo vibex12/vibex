@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeX - Messages</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- BASE LAYOUT --- */
+        body { font-family: 'Inter', sans-serif; background-color: #f9f9f9; margin: 0; padding: 0; display: grid; grid-template-columns: 250px 350px 1fr; max-width: 1200px; margin: 0 auto; height: 100vh; }
+
+        /* --- THE LEFT SIDEBAR --- */
+        .sidebar-left { padding: 30px 20px; border-right: 1px solid #eaeaea; }
+        .logo { color: #8A2BE2; font-weight: 800; font-size: 28px; letter-spacing: -1px; margin-bottom: 40px; }
+        .nav-link { display: block; padding: 15px; margin-bottom: 5px; color: #333; font-weight: 600; font-size: 16px; text-decoration: none; border-radius: 10px; transition: 0.2s; }
+        .nav-link:hover, .nav-active { background-color: rgba(138, 43, 226, 0.1); color: #8A2BE2; }
+        .btn-create { width: 100%; padding: 15px; background-color: #8A2BE2; color: white; border: none; border-radius: 30px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 20px; transition: 0.2s; }
+        .btn-create:hover { background-color: #7a1fd6; }
+
+        /* --- COLUMN 2: THE INBOX --- */
+        .inbox-panel { background-color: white; border-right: 1px solid #eaeaea; display: flex; flex-direction: column; height: 100vh; }
+        .inbox-header { padding: 30px 20px 20px 20px; border-bottom: 1px solid #eaeaea; }
+        .inbox-title { font-size: 24px; font-weight: 800; margin: 0 0 15px 0; }
+        .inbox-search { width: 100%; padding: 12px 15px; border: none; background-color: #f0f0f0; border-radius: 20px; outline: none; box-sizing: border-box; font-family: 'Inter', sans-serif;}
+        
+        .chat-list { overflow-y: auto; flex-grow: 1; }
+        .chat-card { display: flex; align-items: center; justify-content: space-between; padding: 15px 20px; border-bottom: 1px solid #f9f9f9; cursor: pointer; transition: 0.2s; }
+        .chat-card:hover { background-color: #f9f9f9; }
+        .chat-active { background-color: rgba(138, 43, 226, 0.05); border-left: 4px solid #8A2BE2; }
+        
+        .chat-avatar { width: 50px; height: 50px; border-radius: 50%; background-color: #8A2BE2; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px; margin-right: 15px; flex-shrink: 0; }
+        .chat-info { flex-grow: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: center;}
+        .chat-name { font-weight: 800; font-size: 15px; margin-bottom: 4px; }
+        .chat-preview { font-size: 14px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center;}
+        
+        /* UNREAD MESSAGE DOT STYLE */
+        .unread-badge { width: 22px; height: 22px; background-color: #ef4444; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; margin-left: 10px; flex-shrink: 0; }
+
+        /* --- COLUMN 3: ACTIVE CHAT WINDOW --- */
+        .chat-window { display: flex; flex-direction: column; height: 100vh; background-color: #fdfdfd; }
+        .chat-window-header { padding: 20px; background-color: white; border-bottom: 1px solid #eaeaea; display: flex; align-items: center; }
+        
+        .chat-history { flex-grow: 1; padding: 30px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        
+        .bubble { max-width: 60%; padding: 12px 16px; border-radius: 20px; font-size: 15px; line-height: 1.4; word-wrap: break-word; }
+        .bubble-received { background-color: #eaeaea; color: #111; align-self: flex-start; border-bottom-left-radius: 4px; }
+        .bubble-sent { background-color: #8A2BE2; color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+
+        .chat-input-area { padding: 20px; background-color: white; border-top: 1px solid #eaeaea; display: flex; gap: 10px; }
+        .message-input { flex-grow: 1; padding: 15px 20px; border: 1px solid #eaeaea; border-radius: 30px; background-color: #f9f9f9; outline: none; font-size: 15px; font-family: 'Inter', sans-serif;}
+        .message-input:focus { border-color: #8A2BE2; background-color: white; }
+        .btn-send { background-color: #8A2BE2; color: white; border: none; border-radius: 50%; width: 50px; height: 50px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 18px;}
+        .btn-send:hover { background-color: #7a1fd6; }
+        
+        .empty-chat-state { display: flex; height: 100%; align-items: center; justify-content: center; color: #888; font-size: 16px; font-weight: 600;}
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-left">
+        <div class="logo">VibeX</div>
+        <a href="home.html" class="nav-link">Home</a>
+        <a href="search.html" class="nav-link">Search</a>
+        <a href="messages.html" class="nav-link nav-active">Messages</a>
+        <a href="profile.html" class="nav-link">Profile</a> 
+        <button class="btn-create">+ Create Post</button>
+    </div>
+
+    <div class="inbox-panel">
+        <div class="inbox-header">
+            <h2 class="inbox-title">Messages</h2>
+            <input type="text" id="inbox-search-input" class="inbox-search" placeholder="Search direct messages..." onkeyup="handleSearch()">
+        </div>
+        
+        <div class="chat-list" id="chat-list-container">
+            </div>
+    </div>
+
+    <div class="chat-window" id="active-chat-container">
+        </div>
+
+    <script>
+        let currentUser = null;
+        let activeChatUser = null;
+
+        // 1. Initialize Database and Current User
+        function initMessages() {
+            currentUser = JSON.parse(localStorage.getItem('vibex_currentUser'));
+            if (!currentUser) {
+                window.location.href = 'vibex.html';
+                return;
+            }
+
+            if (!localStorage.getItem('vibex_messages')) {
+                localStorage.setItem('vibex_messages', JSON.stringify([]));
+            }
+
+            const hash = window.location.hash;
+            if (hash) {
+                const targetUser = hash.substring(1);
+                openChat(targetUser); 
+            } else {
+                renderChatList();
+                showEmptyState();
+            }
+        }
+
+        // 2. Helper: Find or Create a Chat Thread
+        function getChatThread(otherUser) {
+            let allChats = JSON.parse(localStorage.getItem('vibex_messages'));
+            let thread = allChats.find(c => c.participants.includes(currentUser.username) && c.participants.includes(otherUser));
+            
+            if (!thread) {
+                thread = {
+                    participants: [currentUser.username, otherUser],
+                    messages: []
+                };
+                allChats.push(thread);
+                localStorage.setItem('vibex_messages', JSON.stringify(allChats));
+            }
+            return thread;
+        }
+
+        // 3. Render the Inbox List (Left Column)
+        function renderChatList(searchQuery = '') {
+            const allChats = JSON.parse(localStorage.getItem('vibex_messages'));
+            const myChats = allChats.filter(c => c.participants.includes(currentUser.username));
+            const listContainer = document.getElementById('chat-list-container');
+            
+            listContainer.innerHTML = '';
+            let hasResults = false;
+
+            myChats.forEach(chat => {
+                const otherUsername = chat.participants.find(u => u !== currentUser.username);
+                if (searchQuery && !otherUsername.toLowerCase().includes(searchQuery.toLowerCase())) return;
+                hasResults = true;
+                
+                // Grab the last message object
+                const lastMsgObj = chat.messages.length > 0 ? chat.messages[chat.messages.length - 1] : null;
+                const previewText = lastMsgObj ? lastMsgObj.text : 'Start a conversation';
+                
+                // UNREAD INDICATOR LOGIC
+                const unreadCount = chat.messages.filter(m => m.sender === otherUsername && m.read === false).length;
+                const unreadBadgeHTML = unreadCount > 0 ? `<div class="unread-badge">${unreadCount}</div>` : '';
+
+                // READ RECEIPT LOGIC FOR LIST PREVIEW
+                let receiptHTML = '';
+                if (lastMsgObj && lastMsgObj.sender === currentUser.username) {
+                    receiptHTML = lastMsgObj.read 
+                        ? '<span style="color:#10b981; font-weight:bold; margin-right:5px; font-size:12px;">✓✓</span>' 
+                        : '<span style="color:#aaa; font-weight:bold; margin-right:5px; font-size:12px;">✓</span>';
+                }
+
+                const isActive = activeChatUser === otherUsername ? 'chat-active' : '';
+
+                listContainer.innerHTML += `
+                    <div class="chat-card ${isActive}" onclick="openChat('${otherUsername}')">
+                        <div style="display: flex; align-items: center; flex-grow: 1; overflow: hidden;">
+                            <div class="chat-avatar">${otherUsername.charAt(0).toUpperCase()}</div>
+                            <div class="chat-info">
+                                <div class="chat-name">@${otherUsername}</div>
+                                <div class="chat-preview">${receiptHTML} ${previewText}</div>
+                            </div>
+                        </div>
+                        ${unreadBadgeHTML}
+                    </div>
+                `;
+            });
+
+            if (!hasResults) {
+                listContainer.innerHTML = '<div style="padding: 30px 20px; text-align:center; color:#888; font-size:14px;">No conversations found.</div>';
+            }
+        }
+
+        // 4. Handle Clicking a Chat
+        function openChat(otherUser) {
+            activeChatUser = otherUser;
+            
+            // MARK UNREAD MESSAGES AS READ
+            let allChats = JSON.parse(localStorage.getItem('vibex_messages'));
+            let threadIndex = allChats.findIndex(c => c.participants.includes(currentUser.username) && c.participants.includes(activeChatUser));
+            
+            if (threadIndex !== -1) {
+                let updated = false;
+                allChats[threadIndex].messages.forEach(msg => {
+                    if (msg.sender === activeChatUser && msg.read === false) {
+                        msg.read = true;
+                        updated = true;
+                    }
+                });
+                
+                if (updated) {
+                    localStorage.setItem('vibex_messages', JSON.stringify(allChats));
+                    
+                    // Decrease global unread count
+                    let userDB = JSON.parse(localStorage.getItem('vibex_users')) || [];
+                    let uIdx = userDB.findIndex(u => u.username === currentUser.username);
+                    if (uIdx !== -1 && userDB[uIdx].unreadMessageCount > 0) {
+                        userDB[uIdx].unreadMessageCount--;
+                        localStorage.setItem('vibex_users', JSON.stringify(userDB));
+                        localStorage.setItem('vibex_currentUser', JSON.stringify(userDB[uIdx]));
+                    }
+                }
+            }
+
+            window.history.pushState(null, null, '#' + otherUser); 
+            renderChatList(document.getElementById('inbox-search-input').value); 
+            renderActiveChat();
+        }
+
+        function showEmptyState() {
+            document.getElementById('active-chat-container').innerHTML = '<div class="empty-chat-state">Select a message to start chatting</div>';
+        }
+
+        // 5. Render the Main Chat Window (Right Column)
+        function renderActiveChat() {
+            if (!activeChatUser) return;
+            
+            const thread = getChatThread(activeChatUser);
+            const windowContainer = document.getElementById('active-chat-container');
+            
+            let historyHTML = '';
+            
+            thread.messages.forEach(msg => {
+                const isMe = msg.sender === currentUser.username;
+                const bubbleClass = isMe ? 'bubble-sent' : 'bubble-received';
+                
+                // READ RECEIPT INSIDE THE BUBBLE
+                let statusHTML = '';
+                if (isMe) {
+                    statusHTML = msg.read 
+                        ? '<div style="font-size:11px; text-align:right; margin-top:5px; opacity:0.9;">✓✓ Read</div>' 
+                        : '<div style="font-size:11px; text-align:right; margin-top:5px; opacity:0.8;">✓ Sent</div>';
+                }
+                
+                historyHTML += `<div class="bubble ${bubbleClass}">${msg.text}${statusHTML}</div>`;
+            });
+
+            if (thread.messages.length === 0) {
+                historyHTML = `<div style="text-align:center; color:#888; margin-top:20px; font-size:14px;">Say hi to @${activeChatUser}!</div>`;
+            }
+
+            windowContainer.innerHTML = `
+                <div class="chat-window-header">
+                    <div class="chat-avatar" style="width: 45px; height: 45px; font-size: 18px;">${activeChatUser.charAt(0).toUpperCase()}</div>
+                    <div>
+                        <div style="font-weight: 800; font-size: 16px;">@${activeChatUser}</div>
+                    </div>
+                </div>
+                <div class="chat-history" id="chat-history-box">
+                    ${historyHTML}
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="msg-input" class="message-input" placeholder="Type a message..." onkeypress="handleEnter(event)">
+                    <button class="btn-send" onclick="sendMessage()">➤</button>
+                </div>
+            `;
+
+            const historyBox = document.getElementById('chat-history-box');
+            if (historyBox) historyBox.scrollTop = historyBox.scrollHeight;
+            document.getElementById('msg-input').focus();
+        }
+
+        // 6. Sending a Message
+        function sendMessage() {
+            if (!activeChatUser) return;
+            
+            const input = document.getElementById('msg-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            let allChats = JSON.parse(localStorage.getItem('vibex_messages'));
+            let threadIndex = allChats.findIndex(c => c.participants.includes(currentUser.username) && c.participants.includes(activeChatUser));
+            
+            if (threadIndex !== -1) {
+                allChats[threadIndex].messages.push({
+                    sender: currentUser.username,
+                    text: text,
+                    read: false 
+                });
+                localStorage.setItem('vibex_messages', JSON.stringify(allChats));
+
+                let userDB = JSON.parse(localStorage.getItem('vibex_users')) || [];
+                let targetIdx = userDB.findIndex(u => u.username === activeChatUser);
+                if (targetIdx !== -1) {
+                    userDB[targetIdx].unreadMessageCount = (userDB[targetIdx].unreadMessageCount || 0) + 1;
+                    localStorage.setItem('vibex_users', JSON.stringify(userDB));
+                }
+            }
+
+            renderChatList(document.getElementById('inbox-search-input').value);
+            renderActiveChat();
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function handleSearch() {
+            const query = document.getElementById('inbox-search-input').value;
+            renderChatList(query);
+        }
+
+        window.onload = initMessages;
+    </script>
+</body>
+</html>

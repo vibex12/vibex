@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeX - Home</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- BASE LAYOUT --- */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9f9f9;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            grid-template-columns: 250px 1fr 300px;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto; 
+            height: 100vh;
+        }
+
+        /* --- THE LEFT SIDEBAR --- */
+        .sidebar-left {
+            padding: 30px 20px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            border-right: 1px solid #eaeaea;
+        }
+
+        .logo {
+            color: #8A2BE2;
+            font-weight: 800;
+            font-size: 28px;
+            letter-spacing: -1px;
+            margin-bottom: 40px;
+            cursor: pointer;
+        }
+
+        .nav-link {
+            display: block;
+            padding: 15px;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 600;
+            font-size: 16px;
+            text-decoration: none;
+            border-radius: 10px;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-link:hover, .nav-active {
+            background-color: rgba(138, 43, 226, 0.1);
+            color: #8A2BE2;
+        }
+
+        /* --- THE CENTER FEED --- */
+        .feed-center {
+            padding: 20px 0;
+            overflow-y: auto; 
+        }
+
+        .feed-header {
+            display: flex;
+            justify-content: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eaeaea;
+            position: sticky;
+            top: 0;
+            background-color: #f9f9f9;
+            z-index: 10;
+        }
+
+        .toggle-pill {
+            display: flex;
+            background-color: #eaeaea;
+            border-radius: 30px;
+            padding: 5px;
+        }
+
+        .toggle-btn {
+            padding: 10px 30px;
+            border: none;
+            background: none;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #666;
+            transition: 0.3s;
+        }
+
+        .toggle-active {
+            background-color: #8A2BE2;
+            color: white;
+        }
+
+        /* --- NOTIFICATION & MESSAGE BADGES --- */
+        .notification-icon { position: relative; cursor: pointer; font-size: 22px; display: flex; align-items: center; justify-content: center; padding: 5px; margin-left: 15px; z-index: 100; }
+        .red-dot { position: absolute; top: 0px; right: 0px; width: 10px; height: 10px; background-color: #ef4444; border-radius: 50%; border: 2px solid #f9f9f9; display: none; }
+        .msg-badge { background-color: #ef4444; color: white; font-size: 12px; font-weight: 800; padding: 2px 6px; border-radius: 10px; margin-left: 8px; display: none; vertical-align: text-top; }
+
+        /* Notification Dropdown Panel */
+        .noti-panel { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); width: 300px; background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: 1px solid #eaeaea; display: none; flex-direction: column; z-index: 101; cursor: default; }
+        .noti-header { padding: 15px; font-weight: 800; border-bottom: 1px solid #eaeaea; text-align: left; font-size: 14px; color: #111; }
+        .noti-list { max-height: 300px; overflow-y: auto; text-align: left; }
+        .noti-item { padding: 15px; border-bottom: 1px solid #eaeaea; font-size: 13px; color: #333; line-height: 1.4; }
+        .noti-item:last-child { border-bottom: none; }
+        .noti-unread { background-color: #f5f3ff; }
+
+        /* --- CREATE POST BOX --- */
+        .create-post-box {
+            background-color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .create-input {
+            width: 100%;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            font-family: 'Inter', sans-serif;
+            resize: none;
+            background: transparent;
+        }
+
+        .create-actions {
+            display: flex;
+            justify-content: flex-end;
+            border-top: 1px solid #eaeaea;
+            padding-top: 15px;
+        }
+
+        .btn-publish {
+            padding: 10px 24px;
+            background-color: #8A2BE2;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-publish:hover { background-color: #7a1fd6; }
+
+        /* --- DYNAMIC POST STYLING --- */
+        .post-card {
+            background-color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+        }
+
+        .post-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #8A2BE2;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+        }
+
+        .username {
+            font-weight: 800;
+            font-size: 15px;
+        }
+
+        .post-content {
+            font-size: 15px;
+            line-height: 1.5;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .post-actions {
+            display: flex;
+            gap: 20px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eaeaea;
+            font-weight: 600;
+            color: #666;
+        }
+
+        .action-btn {
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .action-btn:hover { color: #8A2BE2; }
+        
+        .comments-section {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed #eaeaea;
+            font-size: 14px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            color: #888;
+            font-weight: 600;
+        }
+
+        /* --- THE RIGHT SIDEBAR --- */
+        .sidebar-right {
+            padding: 30px 20px;
+            border-left: 1px solid #eaeaea;
+        }
+
+        .right-title {
+            font-weight: 800;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        /* ========================================= */
+        /* --- MOBILE RESPONSIVENESS (PHONE UI) --- */
+        /* ========================================= */
+        @media (max-width: 768px) {
+            /* 1. Change main grid to a single column */
+            body {
+                display: block; 
+                padding-bottom: 75px; /* Leave space for bottom nav */
+            }
+
+            /* 2. Turn Left Sidebar into a Bottom App Bar */
+            .sidebar-left {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                height: auto;
+                padding: 10px 0;
+                background-color: white;
+                border-top: 1px solid #eaeaea;
+                border-right: none;
+                display: flex;
+                justify-content: space-around;
+                align-items: center;
+                z-index: 1000;
+            }
+
+            /* Hide the VibeX logo and big Create button on the bottom nav */
+            .sidebar-left .logo, .sidebar-left .btn-create {
+                display: none;
+            }
+
+            /* Shrink nav links to fit side-by-side */
+            .nav-link {
+                padding: 10px;
+                margin: 0;
+                font-size: 13px;
+                text-align: center;
+            }
+
+            /* Adjust the red message badge for the bottom nav */
+            .msg-badge {
+                position: absolute;
+                top: -5px;
+                right: -10px;
+            }
+
+            /* 3. Hide the Right Sidebar (Trending/Suggested) */
+            .sidebar-right {
+                display: none;
+            }
+
+            /* 4. Make Center Feed Full Width */
+            .feed-center {
+                border-left: none;
+                border-right: none;
+            }
+
+            /* Make pop-up modals fit phone screens */
+            .modal-content {
+                width: 90%;
+                max-width: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-left">
+        <div class="logo">VibeX</div>
+        
+        <a href="home.html" class="nav-link nav-active">Home</a>
+        <a href="search.html" class="nav-link">Search</a>
+        
+        <a href="messages.html" class="nav-link">Messages <span id="msg-badge" class="msg-badge"></span></a>
+        
+        <a href="profile.html" class="nav-link">Profile</a> 
+    </div>
+
+    <div class="feed-center">
+        <div class="feed-header">
+            <div style="display: flex; align-items: center; position: relative;">
+                <div class="toggle-pill">
+                    <button class="toggle-btn toggle-active" onclick="switchTab('foryou', this)">For You</button>
+                    <button class="toggle-btn" onclick="switchTab('following', this)">Following</button>
+                </div>
+                
+                <div class="notification-icon" onclick="toggleNotifications(event)">
+                    🔔
+                    <div id="noti-dot" class="red-dot"></div>
+                    
+                    <div id="noti-panel" class="noti-panel" onclick="event.stopPropagation()">
+                        <div class="noti-header">Notifications</div>
+                        <div id="noti-list" class="noti-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="create-post-box">
+            <textarea id="new-post-content" class="create-input" rows="3" placeholder="What's the vibe today?"></textarea>
+            <div class="create-actions">
+                <button class="btn-publish" onclick="publishPost()">Post</button>
+            </div>
+        </div>
+
+        <div id="feed-container"></div>
+    </div>
+
+    <div class="sidebar-right">
+        <div class="right-title">Trending Vibes</div>
+        <div style="color: #666; font-size: 14px; margin-bottom: 10px;">#CinematicLighting</div>
+        <div style="color: #666; font-size: 14px; margin-bottom: 10px;">#DesktopDesign</div>
+        <div style="color: #666; font-size: 14px; margin-bottom: 10px;">#KolkataVibes</div>
+    </div>
+
+    <script>
+        let currentTab = 'foryou'; 
+
+        // --- 1. NOTIFICATION LOGIC ---
+        function updateNotificationBadges() {
+            let user = JSON.parse(localStorage.getItem('vibex_currentUser'));
+            if (!user) return;
+
+            if (!user.notifications) user.notifications = [];
+            let unreadNotifs = user.notifications.filter(notif => notif.read === false);
+            
+            const notiDot = document.getElementById('noti-dot');
+            if (notiDot) notiDot.style.display = (unreadNotifs.length > 0) ? 'block' : 'none';
+
+            let unreadMsgCount = user.unreadMessageCount || 0; 
+            const msgBadge = document.getElementById('msg-badge');
+            if (msgBadge) {
+                if (unreadMsgCount > 0) {
+                    msgBadge.innerText = unreadMsgCount;
+                    msgBadge.style.display = 'inline-block';
+                } else {
+                    msgBadge.style.display = 'none';
+                }
+            }
+        }
+
+        function toggleNotifications(event) {
+            const panel = document.getElementById('noti-panel');
+            const list = document.getElementById('noti-list');
+            
+            let allUsers = JSON.parse(localStorage.getItem('vibex_users')) || [];
+            let currentUser = getCurrentUser();
+            let userIndex = allUsers.findIndex(u => u.username === currentUser.username);
+
+            if (panel.style.display === 'flex') {
+                panel.style.display = 'none';
+            } else {
+                panel.style.display = 'flex';
+                list.innerHTML = '';
+
+                let notifs = currentUser.notifications || [];
+                if (notifs.length === 0) {
+                    list.innerHTML = '<div class="noti-item" style="text-align:center; color:#888;">No notifications yet.</div>';
+                } else {
+                    // Show newest first
+                    notifs.slice().reverse().forEach(n => {
+                        let text = '';
+                        if (n.type === 'like') text = `<b>@${n.from}</b> liked your post.`;
+                        else if (n.type === 'comment') text = `<b>@${n.from}</b> commented on your post.`;
+                        else if (n.type === 'follow') text = `<b>@${n.from}</b> started following you.`;
+                        else if (n.type === 'system') text = `<b>System:</b> ${n.text}`;
+                        
+                        let unreadClass = n.read ? '' : 'noti-unread';
+                        list.innerHTML += `<div class="noti-item ${unreadClass}">${text}</div>`;
+                    });
+                }
+
+                // Immediately mark all as read so the red dot disappears
+                if (userIndex !== -1) {
+                    if (allUsers[userIndex].notifications) {
+                        allUsers[userIndex].notifications.forEach(n => n.read = true);
+                        localStorage.setItem('vibex_users', JSON.stringify(allUsers));
+                        localStorage.setItem('vibex_currentUser', JSON.stringify(allUsers[userIndex]));
+                    }
+                }
+                updateNotificationBadges(); // Hides the dot
+            }
+        }
+
+        // Close dropdown if clicking anywhere else on the screen
+        document.addEventListener('click', function(event) {
+            const panel = document.getElementById('noti-panel');
+            const icon = document.querySelector('.notification-icon');
+            if (panel && panel.style.display === 'flex' && !icon.contains(event.target)) {
+                panel.style.display = 'none';
+            }
+        });
+
+        // 1. Core Functions
+        function getCurrentUser() {
+            let user = JSON.parse(localStorage.getItem('vibex_currentUser'));
+            if (!user) {
+                alert("You are not logged in! Redirecting to login...");
+                window.location.href = "vibex.html";
+                return null;
+            }
+            if (!user.following) {
+                user.following = [];
+                localStorage.setItem('vibex_currentUser', JSON.stringify(user));
+            }
+            return user;
+        }
+
+        // 2. Tab Switching Logic
+        function switchTab(tabName, clickedBtn) {
+            document.querySelectorAll('.toggle-btn').forEach(btn => btn.classList.remove('toggle-active'));
+            clickedBtn.classList.add('toggle-active');
+            currentTab = tabName;
+            renderFeed(); 
+        }
+
+        // 3. Publishing a New Post
+        function publishPost() {
+            const contentInput = document.getElementById('new-post-content');
+            const content = contentInput.value.trim();
+            const user = getCurrentUser();
+
+            if (!content) return;
+
+            const newPost = {
+                id: Date.now().toString(), 
+                author: user.username,
+                content: content,
+                likes: 0,
+                shares: 0,
+                comments: [],
+                timestamp: new Date().toLocaleString()
+            };
+
+            const allPosts = JSON.parse(localStorage.getItem('vibex_posts')) || [];
+            allPosts.unshift(newPost);
+            localStorage.setItem('vibex_posts', JSON.stringify(allPosts));
+
+            contentInput.value = '';
+            renderFeed();
+        }
+
+        // 4. Rendering the Feed Dynamically
+        function renderFeed() {
+            const container = document.getElementById('feed-container');
+            const allPosts = JSON.parse(localStorage.getItem('vibex_posts')) || [];
+            const user = getCurrentUser();
+            
+            container.innerHTML = ''; 
+
+            let postsToShow = allPosts;
+            if (currentTab === 'following') {
+                postsToShow = allPosts.filter(post => user.following.includes(post.author) || post.author === user.username);
+            }
+
+            if (postsToShow.length === 0) {
+                if (currentTab === 'foryou') {
+                    container.innerHTML = '<div class="empty-state">The feed is quiet. Be the first to start the vibe!</div>';
+                } else {
+                    container.innerHTML = '<div class="empty-state">You aren\'t following anyone who has posted yet.</div>';
+                }
+                return;
+            }
+
+            postsToShow.forEach(post => {
+                let commentsHTML = '';
+                if (post.comments.length > 0) {
+                    commentsHTML = '<div class="comments-section">';
+                    post.comments.forEach(c => {
+                        commentsHTML += `<div style="margin-bottom: 8px;"><strong>@${c.author}</strong>: ${c.text}</div>`;
+                    });
+                    commentsHTML += '</div>';
+                }
+
+                const postCard = `
+                    <div class="post-card" id="post-${post.id}">
+                        <div class="post-header">
+                            <div class="avatar">${post.author.charAt(0).toUpperCase()}</div>
+                            <div>
+                                <div class="username">@${post.author}</div>
+                                <div style="font-size: 12px; color: #888;">${post.timestamp}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="post-content">${post.content}</div>
+                        
+                        <div class="post-actions">
+                            <div class="action-btn" onclick="handleLike('${post.id}')">
+                                ♡ <span id="like-count-${post.id}">${post.likes}</span>
+                            </div>
+                            <div class="action-btn" onclick="handleComment('${post.id}')">
+                                💬 Comment (${post.comments.length})
+                            </div>
+                            <div class="action-btn" onclick="handleShare('${post.id}')">
+                                ↗ Share <span id="share-count-${post.id}">${post.shares > 0 ? '('+post.shares+')' : ''}</span>
+                            </div>
+                        </div>
+                        ${commentsHTML}
+                    </div>
+                `;
+                container.innerHTML += postCard;
+            });
+        }
+
+        // 5. Interactivity: Likes
+        function handleLike(postId) {
+            let allPosts = JSON.parse(localStorage.getItem('vibex_posts'));
+            let postIndex = allPosts.findIndex(p => p.id === postId);
+            const currentUser = getCurrentUser();
+            
+            if (postIndex !== -1) {
+                allPosts[postIndex].likes += 1;
+                localStorage.setItem('vibex_posts', JSON.stringify(allPosts));
+                document.getElementById(`like-count-${postId}`).innerText = allPosts[postIndex].likes;
+
+                // Send Notification
+                let allUsers = JSON.parse(localStorage.getItem('vibex_users')) || [];
+                let postAuthor = allPosts[postIndex].author;
+                
+                if (postAuthor !== currentUser.username) {
+                    let authorIndex = allUsers.findIndex(u => u.username === postAuthor);
+                    if (authorIndex !== -1) {
+                        if (!allUsers[authorIndex].notifications) allUsers[authorIndex].notifications = [];
+                        allUsers[authorIndex].notifications.push({
+                            type: 'like',
+                            from: currentUser.username,
+                            postId: postId,
+                            read: false,
+                            timestamp: Date.now()
+                        });
+                        localStorage.setItem('vibex_users', JSON.stringify(allUsers));
+                    }
+                }
+            }
+        }
+
+        // 6. Interactivity: Comments
+        function handleComment(postId) {
+            const commentText = prompt("Type your comment:");
+            if (!commentText) return;
+
+            const user = getCurrentUser();
+            let allPosts = JSON.parse(localStorage.getItem('vibex_posts'));
+            let postIndex = allPosts.findIndex(p => p.id === postId);
+            
+            if (postIndex !== -1) {
+                allPosts[postIndex].comments.push({
+                    author: user.username,
+                    text: commentText
+                });
+                localStorage.setItem('vibex_posts', JSON.stringify(allPosts));
+                renderFeed(); 
+
+                // Send Notification
+                let allUsers = JSON.parse(localStorage.getItem('vibex_users')) || [];
+                let postAuthor = allPosts[postIndex].author;
+                
+                if (postAuthor !== user.username) {
+                    let authorIndex = allUsers.findIndex(u => u.username === postAuthor);
+                    if (authorIndex !== -1) {
+                        if (!allUsers[authorIndex].notifications) allUsers[authorIndex].notifications = [];
+                        allUsers[authorIndex].notifications.push({
+                            type: 'comment',
+                            from: user.username,
+                            postId: postId,
+                            read: false,
+                            timestamp: Date.now()
+                        });
+                        localStorage.setItem('vibex_users', JSON.stringify(allUsers));
+                    }
+                }
+            }
+        }
+
+        // 7. Interactivity: Shares
+        function handleShare(postId) {
+            let allPosts = JSON.parse(localStorage.getItem('vibex_posts'));
+            let postIndex = allPosts.findIndex(p => p.id === postId);
+            
+            if (postIndex !== -1) {
+                allPosts[postIndex].shares += 1;
+                localStorage.setItem('vibex_posts', JSON.stringify(allPosts));
+                alert("Link copied to clipboard!");
+                renderFeed(); 
+            }
+        }
+
+        window.onload = () => {
+            renderFeed();
+            updateNotificationBadges(); 
+        };
+    </script>
+</body>
+</html>

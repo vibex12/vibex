@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeX - Profile Master</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- BASE LAYOUT --- */
+        body { font-family: 'Inter', sans-serif; background-color: #f9f9f9; margin: 0; padding: 0; display: grid; grid-template-columns: 250px 1fr 300px; gap: 20px; max-width: 1200px; margin: 0 auto; height: 100vh; }
+        .sidebar-left { padding: 30px 20px; position: sticky; top: 0; height: 100vh; border-right: 1px solid #eaeaea; }
+        .logo { color: #8A2BE2; font-weight: 800; font-size: 28px; letter-spacing: -1px; margin-bottom: 40px; }
+        .nav-link { display: block; padding: 15px; margin-bottom: 5px; color: #333; font-weight: 600; font-size: 16px; text-decoration: none; border-radius: 10px; transition: 0.2s; }
+        .nav-link:hover, .nav-active { background-color: rgba(138, 43, 226, 0.1); color: #8A2BE2; }
+        
+        .btn-create { width: 100%; padding: 15px; background-color: #8A2BE2; color: white; border: none; border-radius: 30px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 20px; transition: 0.2s; }
+        .btn-create:hover { background-color: #7a1fd6; }
+        
+        .feed-center { padding: 0; overflow-y: auto; background-color: white; border-left: 1px solid #eaeaea; border-right: 1px solid #eaeaea; }
+        
+        /* --- HEADER & AVATAR --- */
+        .profile-header { display: flex; flex-direction: column; align-items: center; padding: 40px 20px 20px 20px; border-bottom: 1px solid #eaeaea; }
+        .avatar-container { position: relative; margin-bottom: 15px; }
+        .avatar-large { width: 120px; height: 120px; border-radius: 50%; background-color: #8A2BE2; color: white; display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: bold; border: 4px solid #8A2BE2; padding: 4px; background-clip: content-box; background-size: cover; background-position: center; overflow: hidden; }
+        .avatar-upload-btn { position: absolute; bottom: 5px; right: 5px; width: 32px; height: 32px; background-color: #8A2BE2; color: white; border-radius: 50%; border: 3px solid white; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+        .avatar-upload-btn:hover { transform: scale(1.1); background-color: #7a1fd6; }
+
+        .profile-name { font-size: 24px; font-weight: 800; margin: 0 0 5px 0; color: #111; }
+        .profile-username { font-size: 16px; color: #666; margin: 0 0 15px 0; }
+        .profile-bio { font-size: 15px; color: #333; text-align: center; max-width: 400px; margin: 0 0 20px 0; line-height: 1.5; }
+        
+        /* --- STATS & ACTIONS --- */
+        .profile-stats { display: flex; gap: 30px; margin-bottom: 20px; font-size: 15px; color: #666; }
+        .stat { text-align: center; }
+        .stat-clickable { cursor: pointer; transition: 0.2s; }
+        .stat-clickable:hover strong { color: #8A2BE2; }
+        .stat strong { color: #111; font-weight: 800; font-size: 18px; display: block; }
+
+        .profile-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .btn-edit, .btn-message { padding: 10px 24px; background-color: #f0f0f0; color: #111; border: none; border-radius: 20px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .btn-edit:hover, .btn-message:hover { background-color: #e4e4e4; }
+        .btn-follow { padding: 10px 30px; background-color: #8A2BE2; color: white; border: none; border-radius: 20px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .btn-follow:hover { background-color: #7a1fd6; }
+        .btn-unfollow { padding: 10px 30px; background-color: white; color: #111; border: 1px solid #ccc; border-radius: 20px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .btn-unfollow:hover { background-color: #fee2e2; color: #ef4444; border-color: #ef4444; }
+
+        /* --- STORIES STRIP --- */
+        .stories-strip { display: flex; gap: 15px; padding: 20px; overflow-x: auto; border-bottom: 1px solid #eaeaea; background-color: #fcfcfc; }
+        .story-item { display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 600; color: #555; width: 65px; text-align: center; cursor: pointer; }
+        .story-circle { width: 56px; height: 56px; border-radius: 50%; border: 3px solid #8A2BE2; padding: 2px; background-clip: content-box; display: flex; align-items: center; justify-content: center; background-color: #ddd; font-weight: bold; color: white; font-size: 16px; margin-bottom: 5px; background-size: cover; background-position: center; position: relative; }
+        .story-add-plus { position: absolute; bottom: 0; right: 0; width: 18px; height: 18px; background-color: #8A2BE2; border: 2px solid white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: white; }
+
+        /* --- TABS & GRID --- */
+        .profile-tabs { display: flex; justify-content: center; border-bottom: 1px solid #eaeaea; }
+        .tab { padding: 15px 40px; font-weight: 600; color: #888; cursor: pointer; border-bottom: 2px solid transparent; text-transform: capitalize; }
+        .tab-active { color: #111; border-bottom: 2px solid #8A2BE2; }
+        .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; }
+        
+        .grid-item { aspect-ratio: 1 / 1; background-color: #eee; display: flex; align-items: center; justify-content: center; color: #333; font-size: 13px; font-weight: 500; padding: 15px; text-align: center; cursor: pointer; transition: 0.2s; overflow: hidden; line-height: 1.4; background-size: cover; background-position: center; position: relative;}
+        .grid-item:hover { filter: brightness(0.9); }
+        .empty-grid { grid-column: span 3; text-align: center; padding: 60px 20px; color: #888; font-style: italic; }
+
+        /* --- MODALS (Overlays) --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background-color: white; width: 100%; max-width: 450px; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.15); animation: popUp 0.2s ease-out; }
+        .modal-header { padding: 20px; font-weight: 800; font-size: 18px; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; align-items: center; }
+        .modal-close { cursor: pointer; font-size: 20px; color: #888; }
+        .modal-close:hover { color: #111; }
+        .modal-body { padding: 20px; max-height: 500px; overflow-y: auto; }
+        
+        /* Inputs */
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; font-size: 13px; font-weight: 600; color: #666; margin-bottom: 5px; }
+        .modal-input { width: 100%; padding: 12px; border: 1px solid #eaeaea; border-radius: 8px; outline: none; font-size: 15px; box-sizing: border-box; font-family: inherit; }
+        .modal-input:focus { border-color: #8A2BE2; }
+        .btn-full { width: 100%; padding: 12px; background-color: #8A2BE2; color: white; border: none; border-radius: 25px; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+        .btn-full:hover { background-color: #7a1fd6; }
+        .btn-outline { width: 100%; padding: 12px; background-color: white; color: #111; border: 1px solid #ccc; border-radius: 25px; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; margin-top: 10px; display: flex; justify-content: center; align-items: center; gap: 8px;}
+        .btn-outline:hover { background-color: #f0f0f0; }
+
+        /* Story & Post Creator Specifics */
+        .media-preview-box { width: 100%; height: 250px; background-color: #eee; border-radius: 10px; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;}
+        .media-preview-box img, .media-preview-box video { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .story-text-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: 800; font-size: 24px; text-shadow: 0px 2px 4px rgba(0,0,0,0.8); text-align: center; width: 90%; word-wrap: break-word;}
+
+        @keyframes popUp { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .sidebar-right { padding: 30px 20px; }
+
+        /* ========================================= */
+        /* --- MOBILE RESPONSIVENESS (PHONE UI) --- */
+        /* ========================================= */
+        @media (max-width: 768px) {
+            /* 1. Change main grid to a single column */
+            body {
+                display: block; 
+                padding-bottom: 75px; /* Leave space for bottom nav */
+            }
+
+            /* 2. Turn Left Sidebar into a Bottom App Bar */
+            .sidebar-left {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                height: auto;
+                padding: 10px 0;
+                background-color: white;
+                border-top: 1px solid #eaeaea;
+                border-right: none;
+                display: flex;
+                justify-content: space-around;
+                align-items: center;
+                z-index: 1000;
+            }
+
+            /* Hide the VibeX logo and big Create button on the bottom nav */
+            .sidebar-left .logo, .sidebar-left .btn-create {
+                display: none;
+            }
+
+            /* Shrink nav links to fit side-by-side */
+            .nav-link {
+                padding: 10px;
+                margin: 0;
+                font-size: 13px;
+                text-align: center;
+            }
+
+            /* Adjust the red message badge for the bottom nav */
+            .msg-badge {
+                position: absolute;
+                top: -5px;
+                right: -10px;
+            }
+
+            /* 3. Hide the Right Sidebar (Trending/Suggested) */
+            .sidebar-right {
+                display: none;
+            }
+
+            /* 4. Make Center Feed Full Width */
+            .feed-center {
+                border-left: none;
+                border-right: none;
+            }
+
+            /* Make pop-up modals fit phone screens */
+            .modal-content {
+                width: 90%;
+                max-width: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-left">
+        <div class="logo">VibeX</div>
+        <a href="home.html" class="nav-link">Home</a>
+        <a href="search.html" class="nav-link">Search</a>
+        <a href="messages.html" class="nav-link">Messages</a>
+        <a href="profile.html" id="nav-profile" class="nav-link">Profile</a> 
+        <button class="btn-create" onclick="openCreatePostModal()">+ Create Post</button>
+    </div>
+
+    <div class="feed-center">
+        <div class="profile-header" id="profile-header"></div>
+        <div class="stories-strip" id="stories-strip-container"></div>
+        <div class="profile-tabs">
+            <div class="tab tab-active" onclick="switchTab(this, 'posts')">Posts</div>
+            <div class="tab" onclick="switchTab(this, 'reels')">Reels</div>
+        </div>
+        <div class="photo-grid" id="profile-grid"></div>
+    </div>
+
+    <div class="sidebar-right">
+        <div class="right-title" style="font-weight: 800; color: #333; margin-bottom: 20px;">Suggested</div>
+        <div style="color: #666; font-size: 14px; margin-bottom: 10px;">@tech_innovator</div>
+    </div>
+
+    <input type="file" id="hidden-avatar-input" accept="image/*" style="display: none;" onchange="openCropper(this)">
+    <input type="file" id="hidden-story-input" accept="image/*,video/*" style="display: none;" onchange="openStoryEditor(this)">
+    <input type="file" id="hidden-story-audio-input" accept="audio/*" style="display: none;" onchange="handleStoryAudioUpload(this)">
+    
+    <input type="file" id="hidden-post-media-input" accept="image/*,video/*" style="display: none;" onchange="handlePostMediaUpload(this)">
+    <input type="file" id="hidden-post-audio-input" accept="audio/*" style="display: none;" onchange="handlePostAudioUpload(this)">
+    
+    <div class="modal-overlay" id="global-modal" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <span id="modal-title">List</span>
+                <span class="modal-close" onclick="closeModal(null)">×</span>
+            </div>
+            <div class="modal-body" id="modal-body-content"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let profileUser = null; 
+        let isOwnProfile = true;
+        let currentActiveTab = 'posts';
+
+        let cropImageBase64 = null;
+        
+        // Story creation states
+        let storyMediaBase64 = null; 
+        let storyAudioBase64 = null;
+
+        // Post creation states
+        let postMediaBase64 = null;
+        let postMediaType = null;
+        let postAudioBase64 = null;
+
+        function getCurrentUser() {
+            let user = JSON.parse(localStorage.getItem('vibex_currentUser'));
+            if (!user) { window.location.href = "vibex.html"; return null; }
+            if (!user.following) user.following = [];
+            if (!user.stories) user.stories = [];
+            return user;
+        }
+
+        // --- 1. INITIALIZE PROFILE ---
+        function loadProfile() {
+            currentUser = getCurrentUser();
+            if (!currentUser) return;
+
+            const allUsers = JSON.parse(localStorage.getItem('vibex_users')) || [];
+            const hash = window.location.hash;
+            const targetUsername = hash ? hash.substring(1) : null;
+
+            profileUser = currentUser; 
+            isOwnProfile = true;
+
+            if (targetUsername && targetUsername !== currentUser.username) {
+                const foundUser = allUsers.find(u => u.username === targetUsername);
+                if (foundUser) {
+                    profileUser = foundUser;
+                    isOwnProfile = false;
+                } else {
+                    alert("User not found!");
+                    window.location.href = "home.html";
+                    return;
+                }
+            } else {
+                document.getElementById('nav-profile').classList.add('nav-active');
+            }
+
+            if (!profileUser.following) profileUser.following = [];
+            if (!profileUser.stories) profileUser.stories = [];
+
+            // FILTER EXPIRED STORIES (24 Hours = 86400000 ms)
+            const now = Date.now();
+            const originalStoryCount = profileUser.stories.length;
+            profileUser.stories = profileUser.stories.filter(story => (now - story.timestamp) < 86400000);
+            
+            if (originalStoryCount !== profileUser.stories.length) {
+                if(isOwnProfile) {
+                    currentUser.stories = profileUser.stories;
+                    saveUserContext();
+                } else {
+                    let idx = allUsers.findIndex(u => u.username === profileUser.username);
+                    if(idx !== -1) {
+                        allUsers[idx].stories = profileUser.stories;
+                        localStorage.setItem('vibex_users', JSON.stringify(allUsers));
+                    }
+                }
+            }
+
+            let followersList = allUsers.filter(u => u.following && u.following.includes(profileUser.username));
+            let followersCount = followersList.length;
+            let followingCount = profileUser.following.length;
+
+            const allPosts = JSON.parse(localStorage.getItem('vibex_posts')) || [];
+            const userPosts = allPosts.filter(post => post.author === profileUser.username);
+
+            const avatarStyle = profileUser.avatar ? `background-image: url('${profileUser.avatar}'); color:transparent;` : '';
+            const avatarLetter = profileUser.avatar ? '' : profileUser.username.charAt(0).toUpperCase();
+            
+            const uploadIconHTML = isOwnProfile ? `<div class="avatar-upload-btn" onclick="openAvatarMenu()">+</div>` : '';
+
+            let actionButtons = '';
+            if (isOwnProfile) {
+                actionButtons = `<div class="profile-actions"><button class="btn-edit" onclick="openEditProfileModal()">Edit Profile</button></div>`;
+            } else {
+                const isFollowing = currentUser.following.includes(profileUser.username);
+                const followBtn = isFollowing 
+                    ? `<button class="btn-unfollow" onclick="toggleFollow('${profileUser.username}')">Unfollow</button>`
+                    : `<button class="btn-follow" onclick="toggleFollow('${profileUser.username}')">Follow</button>`;
+                
+                const messageBtn = `<button class="btn-message" onclick="window.location.href='messages.html#${profileUser.username}'">Message</button>`;
+                actionButtons = `<div class="profile-actions">${followBtn} ${messageBtn}</div>`;
+            }
+
+            const isVerifiedHTML = profileUser.role === 'admin' ? '<span style="color:#1DA1F2; margin-left:4px;">✓</span>' : '';
+
+            document.getElementById('profile-header').innerHTML = `
+                <div class="avatar-container">
+                    <div class="avatar-large" style="${avatarStyle}">${avatarLetter}</div>
+                    ${uploadIconHTML}
+                </div>
+                <h1 class="profile-name">${profileUser.name}</h1>
+                <p class="profile-username">@${profileUser.username} ${isVerifiedHTML}</p>
+                <p class="profile-bio">${profileUser.bio || 'Welcome to my profile. Sync your vibes.'}</p>
+                
+                <div class="profile-stats">
+                    <div class="stat"><strong>${userPosts.length}</strong> posts</div>
+                    <div class="stat stat-clickable" onclick="showFollowersModal()"><strong>${followersCount}</strong> followers</div>
+                    <div class="stat stat-clickable" onclick="showFollowingModal()"><strong>${followingCount}</strong> following</div>
+                </div>
+                ${actionButtons}
+            `;
+
+            renderStoriesStrip();
+            renderGridContent();
+        }
+
+        // --- 2. GLOBAL CREATE POST ENGINE (WITH MEDIA & MUSIC) ---
+        function openCreatePostModal() {
+            postMediaBase64 = null;
+            postMediaType = null;
+            postAudioBase64 = null;
+            
+            document.getElementById('modal-title').innerText = "Create New Post";
+            document.getElementById('modal-body-content').innerHTML = `
+                <div class="input-group">
+                    <textarea id="global-new-post-content" class="modal-input" rows="3" placeholder="Write a caption or a vibe..." style="resize:none; border:none; background:#f9f9f9;"></textarea>
+                </div>
+                
+                <div class="input-group">
+                    <input type="text" id="global-new-post-mentions" class="modal-input" placeholder="Tag people (e.g., @shaique)">
+                </div>
+
+                <div class="media-preview-box" id="post-media-preview-container" style="display:none; height: 200px; margin-bottom: 15px;">
+                    <img id="post-photo-preview" style="display:none;">
+                    <video id="post-video-preview" style="display:none; width:100%; height:100%;" controls></video>
+                </div>
+                <audio id="post-audio-preview" controls style="display:none; width:100%; margin-bottom:15px;"></audio>
+
+                <div class="input-group" style="display: flex; gap: 10px;">
+                    <button class="btn-outline" style="flex: 1;" onclick="document.getElementById('hidden-post-media-input').click()">📷 Media</button>
+                    <button class="btn-outline" style="flex: 1;" onclick="document.getElementById('hidden-post-audio-input').click()">🎵 Music</button>
+                </div>
+                
+                <button class="btn-full" onclick="publishGlobalPost()">Share Post</button>
+            `;
+            document.getElementById('global-modal').style.display = 'flex';
+        }
+
+        function handlePostMediaUpload(inputElement) {
+            const file = inputElement.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                postMediaBase64 = e.target.result;
+                const container = document.getElementById('post-media-preview-container');
+                const img = document.getElementById('post-photo-preview');
+                const vid = document.getElementById('post-video-preview');
+                
+                container.style.display = 'flex';
+                if (file.type.startsWith('video/')) {
+                    postMediaType = 'video';
+                    img.style.display = 'none';
+                    vid.src = postMediaBase64;
+                    vid.style.display = 'block';
+                } else {
+                    postMediaType = 'image';
+                    vid.style.display = 'none';
+                    img.src = postMediaBase64;
+                    img.style.display = 'block';
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handlePostAudioUpload(inputElement) {
+            const file = inputElement.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                postAudioBase64 = e.target.result;
+                const audioPlayer = document.getElementById('post-audio-preview');
+                audioPlayer.src = postAudioBase64;
+                audioPlayer.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function publishGlobalPost() {
+            const content = document.getElementById('global-new-post-content').value.trim();
+            const mentions = document.getElementById('global-new-post-mentions').value.trim();
+            
+            if (!content && !postMediaBase64 && !postAudioBase64) {
+                alert("Please add a photo, video, music, or write a caption before posting.");
+                return;
+            }
+
+            const newPost = {
+                id: Date.now().toString(),
+                author: currentUser.username,
+                content: content,
+                mentions: mentions,
+                media: postMediaBase64,
+                mediaType: postMediaType,
+                audio: postAudioBase64,
+                likes: 0,
+                shares: 0,
+                comments: [],
+                timestamp: new Date().toLocaleString()
+            };
+
+            const allPosts = JSON.parse(localStorage.getItem('vibex_posts')) || [];
+            allPosts.unshift(newPost);
+            localStorage.setItem('vibex_posts', JSON.stringify(allPosts));
+
+            closeModal(null);
+            
+            if (window.location.pathname.includes('profile.html') && isOwnProfile) {
+                loadProfile();
+            } else {
+                window.location.href = "home.html";
+            }
+        }
+
+        // --- 3. THE AVATAR & STORY ACTION MENU ---
+        function openAvatarMenu() {
+            document.getElementById('modal-title').innerText = "Profile Actions";
+            document.getElementById('modal-body-content').innerHTML = `
+                <button class="btn-full" onclick="document.getElementById('hidden-avatar-input').click(); closeModal(null);">Upload New Photo</button>
+                <button class="btn-full" style="background-color: #10b981;" onclick="document.getElementById('hidden-story-input').click(); closeModal(null);">Upload Story</button>
+                <button class="btn-outline" style="color: #ef4444; border-color: #ef4444;" onclick="removeProfilePhoto(); closeModal(null);">Remove Photo</button>
+            `;
+            document.getElementById('global-modal').style.display = 'flex';
+        }
+
+        function removeProfilePhoto() {
+            currentUser.avatar = null;
+            saveUserContext();
+        }
+
+        // --- 4. INSTAGRAM-STYLE STORY EDITOR (WITH MUSIC) ---
+        function openStoryEditor(inputElement) {
+            const file = inputElement.files[0];
+            if (!file) return;
+
+            storyAudioBase64 = null; // Reset audio
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                storyMediaBase64 = e.target.result;
+                
+                document.getElementById('modal-title').innerText = "Create Story";
+                const mediaHTML = file.type.startsWith('video/') 
+                    ? `<video src="${storyMediaBase64}" style="max-width:100%; max-height:100%;" autoplay muted loop></video>`
+                    : `<img src="${storyMediaBase64}">`;
+
+                document.getElementById('modal-body-content').innerHTML = `
+                    <div class="media-preview-box">
+                        ${mediaHTML}
+                        <div class="story-text-overlay" id="story-text-preview"></div>
+                    </div>
+                    <audio id="story-audio-preview" controls style="display:none; width:100%; margin-bottom:15px;"></audio>
+                    
+                    <div class="input-group">
+                        <input type="text" class="modal-input" placeholder="Add text, emojis, or a vibe..." onkeyup="document.getElementById('story-text-preview').innerText = this.value" id="story-caption-input">
+                    </div>
+                    
+                    <div class="input-group">
+                        <button class="btn-outline" onclick="document.getElementById('hidden-story-audio-input').click()">🎵 Add Song</button>
+                    </div>
+
+                    <button class="btn-full" style="background-color: #10b981;" onclick="publishStory()">Upload Story (24h)</button>
+                `;
+                document.getElementById('global-modal').style.display = 'flex';
+                inputElement.value = ''; 
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleStoryAudioUpload(inputElement) {
+            const file = inputElement.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                storyAudioBase64 = e.target.result;
+                const audioPlayer = document.getElementById('story-audio-preview');
+                audioPlayer.src = storyAudioBase64;
+                audioPlayer.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function publishStory() {
+            const captionText = document.getElementById('story-caption-input').value;
+            
+            const newStory = {
+                media: storyMediaBase64,
+                audio: storyAudioBase64,
+                caption: captionText,
+                timestamp: Date.now()
+            };
+
+            currentUser.stories.push(newStory);
+            saveUserContext();
+            closeModal(null);
+        }
+
+        function renderStoriesStrip() {
+            const container = document.getElementById('stories-strip-container');
+            container.innerHTML = '';
+
+            if (isOwnProfile) {
+                const ownAvatarStyle = profileUser.avatar ? `background-image:url('${profileUser.avatar}'); color:transparent;` : '';
+                container.innerHTML += `
+                    <div class="story-item" onclick="document.getElementById('hidden-story-input').click()">
+                        <div class="story-circle" style="${ownAvatarStyle}">${profileUser.avatar ? '' : '+'}<div class="story-add-plus">+</div></div>
+                        <div>Your Story</div>
+                    </div>
+                `;
+            }
+
+            profileUser.stories.forEach((story, idx) => {
+                const bgStyle = story.media ? `background-image: url('${story.media}'); color:transparent;` : `background-color: #8A2BE2; font-size:12px;`;
+                const musicIcon = story.audio ? `<div style="position:absolute; top:-5px; right:-5px; background:white; border-radius:50%; padding:2px; font-size:10px;">🎵</div>` : '';
+
+                container.innerHTML += `
+                    <div class="story-item" onclick="viewStory(${idx})">
+                        <div class="story-circle" style="${bgStyle}">Vibe ${musicIcon}</div>
+                        <div>${Math.round((Date.now() - story.timestamp) / 3600000)}h ago</div>
+                    </div>
+                `;
+            });
+        }
+
+        function viewStory(index) {
+            const story = profileUser.stories[index];
+            document.getElementById('modal-title').innerText = `@${profileUser.username}'s Story`;
+            
+            const isVideo = story.media && story.media.startsWith('data:video');
+            let mediaHTML = '';
+            
+            if (isVideo) {
+                mediaHTML = `<video src="${story.media}" style="max-width:100%; max-height:400px; border-radius:10px;" autoplay controls></video>`;
+            } else if (story.media) {
+                mediaHTML = `<img src="${story.media}" style="max-width:100%; max-height:400px; border-radius:10px;">`;
+            }
+            
+            const audioHTML = story.audio ? `<audio src="${story.audio}" controls autoplay style="width:100%; margin-top:15px;"></audio>` : '';
+
+            document.getElementById('modal-body-content').innerHTML = `
+                <div style="text-align:center; position:relative; background:#000; border-radius:10px; padding:20px;">
+                    ${mediaHTML}
+                    <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); color:white; font-weight:800; font-size:24px; text-shadow:0 2px 4px rgba(0,0,0,0.8); width:90%;">${story.caption || ''}</div>
+                </div>
+                ${audioHTML}
+            `;
+            document.getElementById('global-modal').style.display = 'flex';
+        }
+
+        // --- 5. THE CROPPER ENGINE ---
+        function openCropper(inputElement) {
+            const file = inputElement.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                cropImageBase64 = e.target.result;
+                document.getElementById('modal-title').innerText = "Crop Photo";
+                document.getElementById('modal-body-content').innerHTML = `
+                    <div style="width: 100%; height: 250px; background-color: #000; position: relative; overflow: hidden; border-radius: 8px; margin-bottom: 15px; display: flex; align-items: center; justify-content: center;">
+                        <img id="crop-preview-img" src="${cropImageBase64}" style="max-width: 100%; transition: transform 0.1s;">
+                        <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; box-shadow: inset 0 0 0 50px rgba(0,0,0,0.5); pointer-events: none; border-radius: 50%;"></div>
+                    </div>
+                    <div class="input-group">
+                        <label>Zoom</label>
+                        <input type="range" min="1" max="3" step="0.1" value="1" style="width:100%;" oninput="document.getElementById('crop-preview-img').style.transform = 'scale('+this.value+')'">
+                    </div>
+                    <button class="btn-full" onclick="finalizeCrop(document.querySelector('input[type=range]').value)">Set Profile Photo</button>
+                `;
+                document.getElementById('global-modal').style.display = 'flex';
+                inputElement.value = ''; 
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function finalizeCrop(zoomLevel) {
+            const img = new Image();
+            img.src = cropImageBase64;
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const size = 400; 
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                const drawWidth = img.width * zoomLevel;
+                const drawHeight = img.height * zoomLevel;
+                const offsetX = (size - drawWidth) / 2;
+                const offsetY = (size - drawHeight) / 2;
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, size, size);
+                ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+                currentUser.avatar = canvas.toDataURL('image/jpeg', 0.8);
+                saveUserContext();
+                closeModal(null);
+            };
+        }
+
+        // --- 6. UTILITIES (Edit Profile, Follow, General) ---
+        function openEditProfileModal() { 
+            document.getElementById('modal-title').innerText = "Edit Profile";
+            document.getElementById('modal-body-content').innerHTML = `
+                <div class="input-group">
+                    <label>Full Name</label>
+                    <input type="text" id="edit-name-field" class="modal-input" value="${currentUser.name}">
+                </div>
+                <div class="input-group">
+                    <label>Username (Must be unique)</label>
+                    <input type="text" id="edit-username-field" class="modal-input" value="${currentUser.username}">
+                </div>
+                <div class="input-group">
+                    <label>Bio Summary</label>
+                    <textarea id="edit-bio-field" class="modal-input" style="height:80px; resize:none;">${currentUser.bio || ''}</textarea>
+                </div>
+                <button class="btn-full" onclick="saveProfileChanges()">Save Changes</button>
+            `;
+            document.getElementById('global-modal').style.display = 'flex';
+        }
+
+        function saveProfileChanges() {
+            const newName = document.getElementById('edit-name-field').value.trim();
+            const newUsername = document.getElementById('edit-username-field').value.trim().toLowerCase();
+            const newBio = document.getElementById('edit-bio-field').value.trim();
+
+            if(!newName || !newUsername) { alert("Name and Username cannot be empty."); return; }
+
+            let allUsers = JSON.parse(localStorage.getItem('vibex_users')) || [];
+            const oldUsername = currentUser.username;
+
+            if (newUsername !== oldUsername) {
+                if (allUsers.some(u => u.username === newUsername)) {
+                    alert("This username is already taken.");
+                    return;
+                }
+                
+                allUsers.forEach(u => {
+                    if (u.following) {
+                        let idx = u.following.indexOf(oldUsername);
+                        if (idx !== -1) u.following[idx] = newUsername;
+                    }
+                });
+
+                let allPosts = JSON.parse(localStorage.getItem('vibex_posts')) || [];
+                allPosts.forEach(p => {
+                    if (p.author === oldUsername) p.author = newUsername;
+                    p.comments.forEach(c => { if (c.author === oldUsername) c.author = newUsername; });
+                });
+                localStorage.setItem('vibex_posts', JSON.stringify(allPosts));
+            }
+
+            currentUser.name = newName;
+            currentUser.username = newUsername;
+            currentUser.bio = newBio;
+            saveUserContext();
+            closeModal(null);
+        }
+
+        function saveUserContext() {
+            localStorage.setItem('vibex_currentUser', JSON.stringify(currentUser));
+            let allUsers = JSON.parse(localStorage.getItem('vibex_users')) || [];
+            let index = allUsers.findIndex(u => u.username === currentUser.username);
+            if(index !== -1) {
+                allUsers[index] = currentUser;
+                localStorage.setItem('vibex_users', JSON.stringify(allUsers));
+            }
+            loadProfile();
+        }
+
+        function switchTab(element, tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('tab-active'));
+            element.classList.add('tab-active');
+            currentActiveTab = tabName;
+            renderGridContent();
+        }
+
+        function renderGridContent() {
+            const gridContainer = document.getElementById('profile-grid');
+            gridContainer.innerHTML = '';
+            const allPosts = JSON.parse(localStorage.getItem('vibex_posts')) || [];
+            const userPosts = allPosts.filter(post => post.author === profileUser.username);
+
+            if (currentActiveTab === 'posts') {
+                if (userPosts.length === 0) {
+                    gridContainer.innerHTML = `<div class="empty-grid">@${profileUser.username} hasn't uploaded any posts yet.</div>`;
+                    return;
+                }
+                
+                userPosts.forEach(post => {
+                    let bgStyle = '';
+                    let contentHtml = '';
+                    const hasAudio = post.audio ? '<div style="position:absolute; top:5px; right:5px; background:white; border-radius:50%; padding:4px; font-size:12px;">🎵</div>' : '';
+                    
+                    if (post.media && post.mediaType === 'image') {
+                        bgStyle = `background-image: url('${post.media}'); background-size: cover; background-position: center; color: transparent;`;
+                    } else if (post.media && post.mediaType === 'video') {
+                        contentHtml = '<div style="font-size:24px; color:white;">🎥</div>';
+                        bgStyle = 'background-color: #333;';
+                    } else {
+                        const preview = post.content.length > 50 ? post.content.substring(0, 50) + '...' : post.content;
+                        contentHtml = `"${preview}"`;
+                    }
+                    
+                    gridContainer.innerHTML += `<div class="grid-item" style="${bgStyle}">${contentHtml}${hasAudio}</div>`;
+                });
+            } else if (currentActiveTab === 'reels') {
+                gridContainer.innerHTML = `<div class="empty-grid">@${profileUser.username} hasn't published any Reels yet.</div>`;
+            }
+        }
+
+        function showFollowersModal() { 
+            const allUsers = JSON.parse(localStorage.getItem('vibex_users')) || [];
+            let followersList = allUsers.filter(u => u.following && u.following.includes(profileUser.username));
+            
+            document.getElementById('modal-title').innerText = "Followers";
+            let html = '';
+            if (followersList.length === 0) {
+                html = '<div style="text-align:center; padding:20px; color:#888;">No followers yet.</div>';
+            } else {
+                followersList.forEach(u => {
+                    const avatarLetter = u.username.charAt(0).toUpperCase();
+                    const avatarStyle = u.avatar ? `background-image: url('${u.avatar}'); color:transparent; background-size: cover; background-position: center;` : 'background-color: #8A2BE2; color: white;';
+                    html += `
+                        <div style="display:flex; align-items:center; padding:10px 0; border-bottom:1px solid #eaeaea; cursor:pointer;" onclick="window.location.hash='#${u.username}'; closeModal(null);">
+                            <div style="width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; margin-right:15px; ${avatarStyle}">${u.avatar ? '' : avatarLetter}</div>
+                            <div>
+                                <div style="font-weight:bold; color:#111;">${u.name}</div>
+                                <div style="color:#666; font-size:13px;">@${u.username}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('modal-body-content').innerHTML = html;
+            document.getElementById('global-modal').style.display = 'flex';
+        }
+
+        function showFollowingModal() { 
+            const allUsers = JSON.parse(localStorage.getItem('vibex_users')) || [];
+            let followingList = allUsers.filter(u => profileUser.following && profileUser.following.includes(u.username));
+            
+            document.getElementById('modal-title').innerText = "Following";
+            let html = '';
+            if (followingList.length === 0) {
+                html = '<div style="text-align:center; padding:20px; color:#888;">Not following anyone yet.</div>';
+            } else {
+                followingList.forEach(u => {
+                    const avatarLetter = u.username.charAt(0).toUpperCase();
+                    const avatarStyle = u.avatar ? `background-image: url('${u.avatar}'); color:transparent; background-size: cover; background-position: center;` : 'background-color: #8A2BE2; color: white;';
+                    html += `
+                        <div style="display:flex; align-items:center; padding:10px 0; border-bottom:1px solid #eaeaea; cursor:pointer;" onclick="window.location.hash='#${u.username}'; closeModal(null);">
+                            <div style="width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; margin-right:15px; ${avatarStyle}">${u.avatar ? '' : avatarLetter}</div>
+                            <div>
+                                <div style="font-weight:bold; color:#111;">${u.name}</div>
+                                <div style="color:#666; font-size:13px;">@${u.username}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('modal-body-content').innerHTML = html;
+            document.getElementById('global-modal').style.display = 'flex';
+        }
+
+        function toggleFollow(targetUsername) { 
+            let allUsers = JSON.parse(localStorage.getItem('vibex_users')) || [];
+            let currentUserIndex = allUsers.findIndex(u => u.username === currentUser.username);
+            
+            if (currentUserIndex !== -1) {
+                if (!allUsers[currentUserIndex].following) allUsers[currentUserIndex].following = [];
+                
+                const isFollowing = allUsers[currentUserIndex].following.includes(targetUsername);
+                
+                if (isFollowing) {
+                    // Unfollow logic
+                    allUsers[currentUserIndex].following = allUsers[currentUserIndex].following.filter(u => u !== targetUsername);
+                } else {
+                    // Follow logic
+                    allUsers[currentUserIndex].following.push(targetUsername);
+                }
+                
+                // Save updates to database and active session
+                localStorage.setItem('vibex_users', JSON.stringify(allUsers));
+                localStorage.setItem('vibex_currentUser', JSON.stringify(allUsers[currentUserIndex]));
+                
+                // Instantly refresh the UI to show the updated numbers and button state
+                loadProfile();
+            }
+        }
+        
+        function closeModal(e) { document.getElementById('global-modal').style.display = 'none'; }
+
+        window.onhashchange = loadProfile;
+        window.onload = loadProfile;
+    </script>
+</body>
+</html>

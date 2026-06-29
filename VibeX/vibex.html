@@ -1,0 +1,278 @@
+
+html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeX - Join the Vibe</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f9f9f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .app-container { background-color: #ffffff; width: 100%; max-width: 400px; padding: 40px 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); text-align: center; }
+        h1 { color: #8A2BE2; margin-bottom: 10px; font-weight: 800; letter-spacing: -1px; font-size: 32px; }
+        .subtitle { color: #888; margin-bottom: 30px; font-size: 14px; }
+        .form-group { margin-bottom: 15px; text-align: left; position: relative; }
+        input { width: 100%; padding: 14px 15px; border: 1px solid #e0e0e0; border-radius: 10px; background-color: #fcfcfc; font-size: 15px; box-sizing: border-box; outline: none; transition: 0.3s; }
+        input:focus { border-color: #8A2BE2; background-color: white; box-shadow: 0 0 0 4px rgba(138, 43, 226, 0.1); }
+        .btn-main { width: 100%; padding: 15px; background-color: #8A2BE2; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+        .btn-main:hover { background-color: #7a1fd6; }
+        .btn-disabled { background-color: #ccc !important; cursor: not-allowed; }
+        .toggle-text { margin-top: 20px; font-size: 14px; color: #666; }
+        .toggle-link { color: #8A2BE2; font-weight: 600; cursor: pointer; text-decoration: none; }
+        
+        /* Form Visibility Controls */
+        #signup-form, #otp-form, #forgot-email-form, #forgot-otp-form, #new-password-form { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>VibeX</h1>
+        <div class="subtitle" id="form-subtitle">Sync your vibes.</div>
+
+        <div id="login-form">
+            <div class="form-group">
+                <input type="text" id="login-email" placeholder="Email / Username">
+            </div>
+            <div class="form-group">
+                <input type="password" id="login-pass" placeholder="Password">
+            </div>
+            <button class="btn-main" onclick="processLogin()">Login</button>
+            <div class="toggle-text" style="margin-top: 15px;">
+                <a class="toggle-link" onclick="switchForm('login-form', 'forgot-email-form', 'Reset Password')">Forgot Password?</a>
+            </div>
+            <div class="toggle-text">
+                Don't have an account? <a class="toggle-link" onclick="switchForm('login-form', 'signup-form', 'Create your account')">Create a new account</a>
+            </div>
+        </div>
+
+        <div id="signup-form">
+            <div class="form-group"><input type="text" id="signup-name" placeholder="Display Name"></div>
+            <div class="form-group"><input type="text" id="signup-username" placeholder="Username (Unique)"></div>
+            <div class="form-group"><input type="email" id="signup-email" placeholder="Email Address"></div>
+            <div class="form-group"><input type="password" id="signup-pass" placeholder="Create a strong password"></div>
+            <button class="btn-main" id="signup-btn" onclick="processSignup()">Create Account</button>
+            <div class="toggle-text">Already have an account? <a class="toggle-link" onclick="switchForm('signup-form', 'login-form', 'Sync your vibes.')">Login</a></div>
+        </div>
+
+        <div id="otp-form">
+            <p style="font-size: 14px; color: #666;">We securely sent a 6-digit code to your inbox.</p>
+            <div class="form-group"><input type="text" id="otp-input" placeholder="Enter 6-digit code" style="text-align: center; letter-spacing: 5px; font-size: 20px;" maxlength="6"></div>
+            <button class="btn-main" onclick="completeVerification()">Verify & Join</button>
+        </div>
+
+        <div id="forgot-email-form">
+            <p style="font-size: 14px; color: #666;">Enter your registered email address.</p>
+            <div class="form-group"><input type="email" id="forgot-email-input" placeholder="Email Address"></div>
+            <button class="btn-main" id="forgot-btn" onclick="sendResetOTP()">Send Reset Code</button>
+            <div class="toggle-text"><a class="toggle-link" onclick="switchForm('forgot-email-form', 'login-form', 'Sync your vibes.')">Back to Login</a></div>
+        </div>
+
+        <div id="forgot-otp-form">
+            <p style="font-size: 14px; color: #666;">Check your email for the reset code.</p>
+            <div class="form-group"><input type="text" id="forgot-otp-input" placeholder="6-digit code" style="text-align: center; letter-spacing: 5px; font-size: 20px;" maxlength="6"></div>
+            <button class="btn-main" onclick="verifyResetOTP()">Verify Code</button>
+        </div>
+
+        <div id="new-password-form">
+            <p style="font-size: 14px; color: #666;">Create a new secure password.</p>
+            <div class="form-group"><input type="password" id="new-pass-input" placeholder="New Password"></div>
+            <button class="btn-main" onclick="saveNewPassword()">Update Password</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 2. INITIALIZE EMAILJS WITH YOUR EXACT KEYS ---
+        emailjs.init("I4YqkfUiU7fAyXdta"); 
+        const SERVICE_ID = "service_puc6imi";
+        const TEMPLATE_ID = "template_g8xd1ye";
+
+        // System variables
+        let pendingUser = null;
+        let generatedOTP = null; 
+        let resetEmailTarget = null;
+        let resetGeneratedOTP = null;
+
+        // Auto-initialize the Master Admin Account
+        function initializeAdmin() {
+            let users = JSON.parse(localStorage.getItem('vibex_users')) || [];
+            let adminIdx = users.findIndex(u => u.username === 'vibex');
+            
+            if (adminIdx === -1) {
+                users.push({
+                    name: 'VibeX Admin',
+                    username: 'vibex',
+                    email: 'admin@vibex.com',
+                    password: 'shaiq@020509',
+                    role: 'admin',
+                    isVerified: true,
+                    status: 'active',
+                    following: [],
+                    stories: [],
+                    bio: 'Official Platform Administrator.'
+                });
+            } else {
+                users[adminIdx].role = 'admin'; // Ensure role is correct
+            }
+            localStorage.setItem('vibex_users', JSON.stringify(users));
+        }
+        window.onload = initializeAdmin;
+
+        function switchForm(hideId, showId, newSubtitle) {
+            document.getElementById(hideId).style.display = 'none';
+            document.getElementById(showId).style.display = 'block';
+            document.getElementById('form-subtitle').innerText = newSubtitle;
+        }
+
+        function getUsersDB() {
+            const users = localStorage.getItem('vibex_users');
+            return users ? JSON.parse(users) : [];
+        }
+        
+        function isValidEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+
+        // --- SECURE SIGNUP LOGIC ---
+        function processSignup() {
+            const name = document.getElementById('signup-name').value.trim();
+            const username = document.getElementById('signup-username').value.trim().toLowerCase();
+            const email = document.getElementById('signup-email').value.trim().toLowerCase();
+            const password = document.getElementById('signup-pass').value;
+
+            if (!name || !username || !email || !password) { alert("Please fill in all fields."); return; }
+            if (!isValidEmail(email)) { alert("Please enter a valid email address."); return; }
+
+            const usersDB = getUsersDB();
+            if (usersDB.some(u => u.username === username)) { alert("Username is already taken!"); return; }
+            if (usersDB.some(u => u.email === email)) { alert("Email already registered!"); return; }
+
+            pendingUser = {
+                name: name, username: username, email: email, password: password, 
+                role: "user", isVerified: false, status: "active", following: [], stories: []
+            };
+
+            generatedOTP = Math.floor(100000 + Math.random() * 900000).toString();
+            
+            // Visual loading state
+            const btn = document.getElementById('signup-btn');
+            btn.innerText = "Sending Code...";
+            btn.classList.add("btn-disabled");
+            btn.disabled = true;
+
+            const templateParams = {
+                to_email: email,
+                otp_code: generatedOTP
+            };
+
+            emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams)
+                .then(function(response) {
+                    btn.innerText = "Create Account";
+                    btn.classList.remove("btn-disabled");
+                    btn.disabled = false;
+                    switchForm('signup-form', 'otp-form', 'Enter Verification Code');
+                }, function(error) {
+                    alert("System Error: Failed to send security code. Please check your internet connection and try again.");
+                    console.log("EmailJS Error:", error);
+                    btn.innerText = "Create Account";
+                    btn.classList.remove("btn-disabled");
+                    btn.disabled = false;
+                });
+        }
+
+        function completeVerification() {
+            const otpEntered = document.getElementById('otp-input').value;
+            if (otpEntered !== generatedOTP) { alert("Incorrect code."); return; }
+
+            const usersDB = getUsersDB();
+            usersDB.push(pendingUser);
+            localStorage.setItem('vibex_users', JSON.stringify(usersDB));
+            localStorage.setItem('vibex_currentUser', JSON.stringify(pendingUser));
+            window.location.href = "home.html";
+        }
+
+        // --- LOGIN LOGIC ---
+        function processLogin() {
+            const userOrEmail = document.getElementById('login-email').value.trim().toLowerCase();
+            const password = document.getElementById('login-pass').value;
+            if (!userOrEmail || !password) { alert("Enter credentials."); return; }
+
+            const usersDB = getUsersDB();
+            let foundUser = usersDB.find(u => (u.username === userOrEmail || u.email === userOrEmail) && u.password === password);
+
+            if (foundUser) {
+                if (foundUser.status === 'banned') {
+                    alert("This account has been permanently banned by a VibeX Administrator for violating community guidelines.");
+                    return;
+                }
+                localStorage.setItem('vibex_currentUser', JSON.stringify(foundUser));
+                window.location.href = "home.html";
+            } else {
+                alert("Incorrect credentials.");
+            }
+        }
+
+        // --- SECURE FORGOT PASSWORD LOGIC ---
+        function sendResetOTP() {
+            const email = document.getElementById('forgot-email-input').value.trim().toLowerCase();
+            if (!isValidEmail(email)) { alert("Enter a valid email."); return; }
+
+            const usersDB = getUsersDB();
+            const userExists = usersDB.find(u => u.email === email);
+
+            if (!userExists) { alert("No account found with that email."); return; }
+
+            resetEmailTarget = email;
+            resetGeneratedOTP = Math.floor(100000 + Math.random() * 900000).toString();
+            
+            const btn = document.getElementById('forgot-btn');
+            btn.innerText = "Sending Code...";
+            btn.classList.add("btn-disabled");
+            btn.disabled = true;
+
+            const templateParams = {
+                to_email: email,
+                otp_code: resetGeneratedOTP
+            };
+
+            emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams)
+                .then(function(response) {
+                    btn.innerText = "Send Reset Code";
+                    btn.classList.remove("btn-disabled");
+                    btn.disabled = false;
+                    switchForm('forgot-email-form', 'forgot-otp-form', 'Verify Identity');
+                }, function(error) {
+                    alert("System Error: Failed to send security code. Please try again.");
+                    console.log("EmailJS Error:", error);
+                    btn.innerText = "Send Reset Code";
+                    btn.classList.remove("btn-disabled");
+                    btn.disabled = false;
+                });
+        }
+
+        function verifyResetOTP() {
+            const otpEntered = document.getElementById('forgot-otp-input').value;
+            if (otpEntered !== resetGeneratedOTP) { alert("Incorrect reset code."); return; }
+            switchForm('forgot-otp-form', 'new-password-form', 'Create New Password');
+        }
+
+        function saveNewPassword() {
+            const newPass = document.getElementById('new-pass-input').value;
+            if (newPass.length < 4) { alert("Password must be at least 4 characters."); return; }
+
+            let usersDB = getUsersDB();
+            let userIndex = usersDB.findIndex(u => u.email === resetEmailTarget);
+            
+            if (userIndex !== -1) {
+                usersDB[userIndex].password = newPass;
+                localStorage.setItem('vibex_users', JSON.stringify(usersDB));
+                alert("Password successfully reset! You can now log in.");
+                
+                document.getElementById('new-pass-input').value = '';
+                document.getElementById('login-pass').value = '';
+                switchForm('new-password-form', 'login-form', 'Sync your vibes.');
+            }
+        }
+    </script>
+</body>
+</html>

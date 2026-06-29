@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeX - Admin Control Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f0f2f5; margin: 0; padding: 40px; }
+        .admin-container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eaeaea; padding-bottom: 20px; margin-bottom: 20px; }
+        h1 { color: #d93025; margin: 0; font-weight: 800; }
+        
+        .search-bar { width: 100%; padding: 15px; border: 2px solid #eaeaea; border-radius: 10px; font-size: 16px; margin-bottom: 20px; outline: none; }
+        .search-bar:focus { border-color: #d93025; }
+
+        .user-card { display: flex; justify-content: space-between; align-items: center; padding: 15px; border: 1px solid #eaeaea; border-radius: 10px; margin-bottom: 10px; background: #fdfdfd; }
+        .user-info { display: flex; flex-direction: column; }
+        .user-name { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 5px; }
+        .user-email { color: #666; font-size: 14px; }
+        
+        .action-btns { display: flex; gap: 10px; }
+        .btn { padding: 10px 15px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; color: white; transition: 0.2s; font-size: 13px; }
+        
+        /* Button Colors */
+        .btn-verify { background-color: #1DA1F2; } /* Blue for Tick */
+        .btn-unverify { background-color: #666; } /* Gray for Untick */
+        .btn-ban { background-color: #d93025; } /* Red for Ban */
+        .btn-unban { background-color: #10b981; } /* Green for Unban */
+        
+        .badge-banned { color: #d93025; font-size: 12px; font-weight: bold; border: 1px solid #d93025; padding: 2px 6px; border-radius: 10px; }
+        .empty-state { text-align: center; color: #888; padding: 40px; font-size: 16px; font-weight: 600; background: #f9f9f9; border-radius: 10px; border: 1px dashed #ccc; }
+    </style>
+</head>
+<body>
+
+    <div class="admin-container">
+        <div class="header">
+            <h1>⚙️ System Override: Admin Panel</h1>
+            <a href="home.html" style="color: #666; text-decoration: none; font-weight: bold;">← Back to App</a>
+        </div>
+        
+        <input type="text" class="search-bar" id="admin-search" placeholder="Search users by username or email..." onkeyup="renderUsers()">
+        
+        <div id="users-list"></div>
+    </div>
+
+    <script>
+        // 1. SECURITY CHECK: Kick out non-admins instantly
+        const currentUser = JSON.parse(localStorage.getItem('vibex_currentUser'));
+        if (!currentUser || currentUser.role !== 'admin') {
+            alert("ACCESS DENIED. You do not have administrator privileges.");
+            window.location.href = "vibex.html";
+        }
+
+        // 2. Load and Render Users
+        function renderUsers() {
+            const query = document.getElementById('admin-search').value.toLowerCase();
+            let allUsers = JSON.parse(localStorage.getItem('vibex_users')) || [];
+            const list = document.getElementById('users-list');
+            list.innerHTML = '';
+
+            // Filter out the master admin from the list so the admin can't ban themselves
+            const targetUsers = allUsers.filter(u => u.username !== 'vibex');
+
+            // If no other users exist yet, show a helpful message
+            if (targetUsers.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        No other users exist in the database yet.<br><br>
+                        Go back to the Login page and create a test account so you have someone to manage!
+                    </div>
+                `;
+                return;
+            }
+
+            targetUsers.forEach(user => {
+                if (user.username.toLowerCase().includes(query) || (user.email && user.email.toLowerCase().includes(query))) {
+                    
+                    // Logic for Tick / Untick Buttons
+                    const isVerified = user.isVerified === true;
+                    const verifyBtn = isVerified 
+                        ? `<button class="btn btn-unverify" onclick="toggleVerification('${user.username}')">Untick Profile</button>`
+                        : `<button class="btn btn-verify" onclick="toggleVerification('${user.username}')">Give Blue Tick</button>`;
+                    
+                    // Logic for Ban / Unban Buttons
+                    const isBanned = user.status === 'banned';
+                    const banBtn = isBanned 
+                        ? `<button class="btn btn-unban" onclick="toggleBan('${user.username}')">Unban Account</button>`
+                        : `<button class="btn btn-ban" onclick="toggleBan('${user.username}')">Ban Account</button>`;
+                    
+                    const verifiedIcon = isVerified ? '<span style="color:#1DA1F2;">✓</span>' : '';
+                    const bannedBadge = isBanned ? '<span class="badge-banned">BANNED</span>' : '';
+
+                    list.innerHTML += `
+                        <div class="user-card">
+                            <div class="user-info">
+                                <div class="user-name">@${user.username} ${verifiedIcon} ${bannedBadge}</div>
+                                <div class="user-email">${user.email || 'No email provided'}</div>
+                            </div>
+                            <div class="action-btns">
+                                ${verifyBtn}
+                                ${banBtn}
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        // 3. Admin Actions
+        function toggleVerification(username) {
+            let allUsers = JSON.parse(localStorage.getItem('vibex_users'));
+            let idx = allUsers.findIndex(u => u.username === username);
+            if (idx !== -1) {
+                allUsers[idx].isVerified = !allUsers[idx].isVerified;
+                localStorage.setItem('vibex_users', JSON.stringify(allUsers));
+                renderUsers(); // Refresh the list instantly
+            }
+        }
+
+        function toggleBan(username) {
+            let allUsers = JSON.parse(localStorage.getItem('vibex_users'));
+            let idx = allUsers.findIndex(u => u.username === username);
+            if (idx !== -1) {
+                if (allUsers[idx].status === 'banned') {
+                    allUsers[idx].status = 'active'; // Unban
+                } else {
+                    if (confirm(`Are you sure you want to ban @${username}? They will be locked out.`)) {
+                        allUsers[idx].status = 'banned'; // Ban
+                    }
+                }
+                localStorage.setItem('vibex_users', JSON.stringify(allUsers));
+                renderUsers(); // Refresh the list instantly
+            }
+        }
+
+        // Run the render function when the page loads
+        window.onload = renderUsers;
+    </script>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeX - Search & Explore</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- BASE LAYOUT --- */
+        body { font-family: 'Inter', sans-serif; background-color: #f9f9f9; margin: 0; padding: 0; display: grid; grid-template-columns: 250px 1fr 300px; gap: 20px; max-width: 1200px; margin: 0 auto; height: 100vh; }
+
+        /* --- THE LEFT SIDEBAR --- */
+        .sidebar-left { padding: 30px 20px; position: sticky; top: 0; height: 100vh; border-right: 1px solid #eaeaea; }
+        .logo { color: #8A2BE2; font-weight: 800; font-size: 28px; letter-spacing: -1px; margin-bottom: 40px; }
+        .nav-link { display: block; padding: 15px; margin-bottom: 5px; color: #333; font-weight: 600; font-size: 16px; text-decoration: none; border-radius: 10px; transition: 0.2s; }
+        .nav-link:hover, .nav-active { background-color: rgba(138, 43, 226, 0.1); color: #8A2BE2; }
+        .btn-create { width: 100%; padding: 15px; background-color: #8A2BE2; color: white; border: none; border-radius: 30px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 20px; transition: 0.2s; }
+        .btn-create:hover { background-color: #7a1fd6; }
+
+        /* --- THE CENTER EXPLORE SECTION --- */
+        .feed-center { padding: 30px 20px; overflow-y: auto; background-color: white; border-left: 1px solid #eaeaea; border-right: 1px solid #eaeaea; }
+        
+        /* Search Bar */
+        .search-container { position: sticky; top: 0; background-color: white; padding-bottom: 20px; z-index: 10; }
+        .search-input { width: 100%; padding: 15px 20px; font-size: 16px; border: none; background-color: #f0f0f0; border-radius: 30px; box-sizing: border-box; outline: none; transition: 0.3s; }
+        .search-input:focus { background-color: white; border: 2px solid #8A2BE2; box-shadow: 0 4px 15px rgba(138, 43, 226, 0.1); }
+
+        /* Category Pills */
+        .category-container { display: flex; gap: 10px; margin-top: 15px; overflow-x: auto; padding-bottom: 5px; }
+        .category-pill { padding: 8px 20px; background-color: #f0f0f0; border-radius: 20px; font-size: 14px; font-weight: 600; color: #333; cursor: pointer; white-space: nowrap; transition: 0.2s; }
+        .category-pill:hover { background-color: #e4e4e4; }
+        .pill-active { background-color: #8A2BE2; color: white; }
+        .pill-active:hover { background-color: #8A2BE2; }
+
+        /* Explore Grid */
+        .explore-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 20px; }
+        .explore-item { aspect-ratio: 1 / 1; background-color: #eee; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #aaa; font-size: 12px; cursor: pointer; transition: 0.2s; overflow: hidden; position: relative; }
+        .explore-item:hover { filter: brightness(0.85); transform: scale(0.98); }
+        .item-large { grid-row: span 2; grid-column: span 2; aspect-ratio: auto; }
+        .post-text-preview { padding: 10px; font-size: 10px; text-align: center; color: #333; }
+
+        /* Search Results Area */
+        #search-results-container { margin-top: 20px; display: none; }
+        .user-result-card { display: flex; align-items: center; padding: 15px; border: 1px solid #eaeaea; border-radius: 12px; margin-bottom: 10px; cursor: pointer; text-decoration: none; color: inherit; transition: 0.2s; }
+        .user-result-card:hover { background-color: #f9f9f9; border-color: #8A2BE2; }
+        .user-avatar { width: 50px; height: 50px; border-radius: 50%; background-color: #8A2BE2; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 15px; font-size: 20px; }
+        .user-info-name { font-weight: 800; font-size: 16px; margin-bottom: 4px; }
+        .user-info-username { color: #666; font-size: 14px; }
+
+        /* --- THE RIGHT SIDEBAR --- */
+        .sidebar-right { padding: 30px 20px; }
+        .right-title { font-weight: 800; color: #333; margin-bottom: 20px; }
+        .trending-tag { display: flex; justify-content: space-between; margin-bottom: 15px; cursor: pointer; }
+        .tag-name { font-weight: 600; color: #111; }
+        .tag-posts { font-size: 12px; color: #888; }
+        .empty-trending { color: #888; font-size: 14px; font-style: italic; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-left">
+        <div class="logo">VibeX</div>
+        <a href="home.html" class="nav-link">Home</a>
+        <a href="search.html" class="nav-link nav-active">Search</a>
+        <a href="messages.html" class="nav-link">Messages</a>
+        <a href="profile.html" class="nav-link">Profile</a> 
+    </div>
+
+    <div class="feed-center">
+        <div class="search-container">
+            <input type="text" id="search-bar" class="search-input" placeholder="Search usernames..." onkeyup="performSearch()">
+            
+            <div class="category-container" id="category-pills">
+                <div class="category-pill pill-active" onclick="switchCategory(this, 'all')">For You</div>
+                <div class="category-pill" onclick="switchCategory(this, 'cinematic')">Cinematic</div>
+                <div class="category-pill" onclick="switchCategory(this, 'anime')">Anime Art</div>
+                <div class="category-pill" onclick="switchCategory(this, 'kolkata')">Kolkata</div>
+                <div class="category-pill" onclick="switchCategory(this, 'tech')">Tech Setups</div>
+            </div>
+        </div>
+
+        <div id="search-results-container"></div>
+        <div class="explore-grid" id="explore-grid"></div>
+    </div>
+
+    <div class="sidebar-right">
+        <div class="right-title">Trending Hashtags</div>
+        <div id="trending-container"></div>
+    </div>
+
+    <script>
+        function switchCategory(clickedBtn, category) {
+            document.querySelectorAll('.category-pill').forEach(btn => btn.classList.remove('pill-active'));
+            clickedBtn.classList.add('pill-active');
+            renderGrid(); 
+        }
+
+        function loadTrendingTags() {
+            const posts = JSON.parse(localStorage.getItem('vibex_posts')) || [];
+            const tagCounts = {};
+
+            posts.forEach(post => {
+                if(!post.content) return;
+                const words = post.content.split(/\s+/);
+                words.forEach(word => {
+                    if (word.startsWith('#') && word.length > 1) {
+                        const cleanTag = word.toLowerCase();
+                        tagCounts[cleanTag] = (tagCounts[cleanTag] || 0) + 1;
+                    }
+                });
+            });
+
+            const sortedTags = Object.keys(tagCounts).map(tag => {
+                return { name: tag, count: tagCounts[tag] };
+            }).sort((a, b) => b.count - a.count);
+
+            const container = document.getElementById('trending-container');
+            container.innerHTML = ''; 
+
+            if (sortedTags.length === 0) {
+                container.innerHTML = '<div class="empty-trending">No trending tags yet. Post something with a #hashtag!</div>';
+                return;
+            }
+
+            sortedTags.slice(0, 5).forEach(tag => {
+                const tagHTML = `
+                    <div class="trending-tag">
+                        <div>
+                            <div class="tag-name">${tag.name}</div>
+                            <div class="tag-posts">${tag.count} ${tag.count === 1 ? 'post' : 'posts'}</div>
+                        </div>
+                        <div style="color:#8A2BE2;">↗</div>
+                    </div>
+                `;
+                container.innerHTML += tagHTML;
+            });
+        }
+
+        function performSearch() {
+            const query = document.getElementById('search-bar').value.trim().toLowerCase();
+            const gridContainer = document.getElementById('explore-grid');
+            const resultsContainer = document.getElementById('search-results-container');
+            const pills = document.getElementById('category-pills');
+
+            if (query === '') {
+                gridContainer.style.display = 'grid';
+                pills.style.display = 'flex';
+                resultsContainer.style.display = 'none';
+                return;
+            }
+
+            gridContainer.style.display = 'none';
+            pills.style.display = 'none';
+            resultsContainer.style.display = 'block';
+            resultsContainer.innerHTML = '';
+
+            const allUsers = JSON.parse(localStorage.getItem('vibex_users')) || [];
+            
+            const matchedUsers = allUsers.filter(user => 
+                user.username.toLowerCase().includes(query) || 
+                user.name.toLowerCase().includes(query)
+            );
+
+            if (matchedUsers.length === 0) {
+                resultsContainer.innerHTML = '<div style="text-align:center; padding: 40px; color: #888;">No users found matching "' + query + '"</div>';
+                return;
+            }
+
+            matchedUsers.forEach(user => {
+                // Notice the hashtag here for local file routing!
+                const userCard = `
+                    <a href="profile.html#${user.username}" class="user-result-card">
+                        <div class="user-avatar">${user.username.charAt(0).toUpperCase()}</div>
+                        <div>
+                            <div class="user-info-name">${user.name}</div>
+                            <div class="user-info-username">@${user.username}</div>
+                        </div>
+                    </a>
+                `;
+                resultsContainer.innerHTML += userCard;
+            });
+        }
+
+        function renderGrid() {
+            const container = document.getElementById('explore-grid');
+            const posts = JSON.parse(localStorage.getItem('vibex_posts')) || [];
+            
+            container.innerHTML = '';
+
+            if(posts.length === 0) {
+                container.innerHTML = '<div style="grid-column: span 3; text-align: center; color: #888; padding: 40px;">No posts to explore yet!</div>';
+                return;
+            }
+
+            posts.forEach((post, index) => {
+                const isLarge = index === 0 || index === 5 ? 'item-large' : '';
+                const preview = post.content.length > 50 ? post.content.substring(0, 50) + '...' : post.content;
+                
+                const gridItem = `
+                    <div class="explore-item ${isLarge}">
+                        <div class="post-text-preview"><strong>@${post.author}</strong><br><br>${preview}</div>
+                    </div>
+                `;
+                container.innerHTML += gridItem;
+            });
+        }
+
+        window.onload = () => {
+            loadTrendingTags();
+            renderGrid();
+        };
+    </script>
+</body>
+</html>
